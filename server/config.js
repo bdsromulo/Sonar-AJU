@@ -17,7 +17,7 @@ export function loadConfig(env = process.env) {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
-    freshHours: Number(env.SONAR_FRESH_HOURS || 12),
+    freshHours: Number(env.SONAR_FRESH_HOURS || 168),
     dailyLimit: Number(env.SONAR_DAILY_LIMIT || 400)
   };
   const problems = [];

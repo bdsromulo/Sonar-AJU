@@ -113,7 +113,7 @@ Janelas representativas típicas: próximo fim de semana; semana cheia próxima;
 próximo; Réveillon.
 
 **Sob demanda (set/2026):** além das rodadas acima, o Simulador pode pedir à API o
-orçamento exato das datas escolhidas. A API reaproveita observações frescas (< 12 h) e
+orçamento exato das datas escolhidas. A API reaproveita observações frescas (< 7 dias) e
 enfileira o restante para o worker, respeitando ritmo humano e um teto diário de consultas.
 Observações com `available: null` (página ambígua) não contam como frescas.
 

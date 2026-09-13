@@ -61,7 +61,7 @@ paralelismo agressivo, LLM/agentes.
 Fluxo de uma consulta:
 
 1. Front → `POST /api/quotes {checkin, checkout, adults, pets}`.
-2. API responde na hora com as observações **frescas** já existentes (padrão: < 12 h) e
+2. API responde na hora com as observações **frescas** já existentes (padrão: < 7 dias, `SONAR_FRESH_HOURS=168`) e
    cria tarefas para os imóveis sem observação fresca. Devolve `jobId`.
 3. Worker faz `POST /worker/claim`, recebe a próxima tarefa, abre a página, extrai o
    orçamento, envia `POST /worker/tasks/:id/result`. Pausa 4–8 s entre consultas.
@@ -176,6 +176,7 @@ node scripts/coletor/coletar.mjs --platform booking --limit 5 --windows 0 --no-s
 | Worker offline | Tarefas ficam `pending`; front mostra "aguardando coletor" |
 | API fora do ar | Front volta para os dados embutidos e avisa |
 | Teto diário atingido | 429 com mensagem; front mostra quando reabre |
+| Dado exato com ≥ 10 dias | Continua exibido; o Simulador mostra aviso amarelo sugerindo nova busca |
 
 ## 9. Testes
 

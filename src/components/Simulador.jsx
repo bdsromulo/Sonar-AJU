@@ -10,12 +10,14 @@ import {
   getDefaultQuery,
   getCollectedWindows,
   nightsBetween,
+  daysAgo,
   useMarketDataVersion,
   fmtBRL,
   fmtBRL0
 } from '../services/marketData';
 
 const BASE_OCCUPANCY = 4; // ocupação-base das coletas; hóspedes acima disso = "extra"
+const STALE_DAYS = 10; // a partir daqui o dado exato ganha aviso de envelhecido
 
 function Stepper({ value, onChange, min = 1, max = 16, label, icon: Icon }) {
   return (
@@ -136,6 +138,11 @@ export default function Simulador() {
   const isFull = (r) => r.exactUnavail || r.avail?.available === false;
   const rowsFull = (snapshot?.rows ?? []).filter(isFull);
   const rowsExcluded = (snapshot?.rows ?? []).filter((r) => !r.comparable && r.perNight != null && !isFull(r));
+
+  // Dados exatos destas datas que já envelheceram (preço ou lotação coletados há ≥ 10 dias).
+  const exactRows = (snapshot?.rows ?? []).filter((r) => (r.isExactPrice || r.exactUnavail) && r.exactCollectedAt);
+  const staleRows = exactRows.filter((r) => daysAgo(r.exactCollectedAt) >= STALE_DAYS);
+  const oldestDays = staleRows.length ? Math.max(...staleRows.map((r) => daysAgo(r.exactCollectedAt))) : null;
 
   const { stats } = snapshot ?? { stats: {} };
   const today = new Date().toISOString().slice(0, 10);
@@ -279,6 +286,16 @@ export default function Simulador() {
         <div className="mt-3">
           <LivePricesButton query={query} nights={nights} />
         </div>
+        {staleRows.length > 0 && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-300">
+            <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+            <span>
+              {staleRows.length === exactRows.length ? 'Os preços exatos destas datas' : `${staleRows.length} de ${exactRows.length} preços exatos destas datas`}{' '}
+              foram obtidos há mais de uma semana (o mais antigo há {oldestDays} dias). Eles podem ter mudado —
+              vale rodar <b>Buscar preços reais</b> de novo.
+            </span>
+          </div>
+        )}
       </div>
 
       {!snapshot ? (
@@ -429,11 +446,16 @@ export default function Simulador() {
                         {fmtBRL(r.perNight)}<span className="text-[11px] font-normal text-slate-400">/noite</span>
                       </span>
                       <span
-                        className={`text-[10px] flex items-center gap-1 ${r.isExactPrice ? 'text-emerald-400' : 'text-slate-500'}`}
+                        className={`text-[10px] flex items-center gap-1 ${
+                          !r.isExactPrice ? 'text-slate-500'
+                          : daysAgo(r.exactCollectedAt) >= STALE_DAYS ? 'text-amber-400' : 'text-emerald-400'
+                        }`}
                         title={r.isExactPrice && r.exactCollectedAt ? `coletado em ${new Date(r.exactCollectedAt).toLocaleString('pt-BR')}` : undefined}
                       >
                         <Clock className="w-3 h-3" />
-                        {r.isExactPrice ? 'exato' : r.est ? `~${r.est.daysApart}d` : ''}
+                        {r.isExactPrice
+                          ? `exato · há ${daysAgo(r.exactCollectedAt) ?? '?'}d`
+                          : r.est ? `~${r.est.daysApart}d` : ''}
                       </span>
                     </div>
                   </button>

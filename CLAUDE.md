@@ -81,7 +81,7 @@ Direção vigente:
 - **Temporadas não existem na UI** — o gestor simula datas exatas no **Simulador**
   (`src/components/Simulador.jsx`), que é o front vigente.
 - **Coleta sob demanda**: o Simulador pede à API o orçamento das datas escolhidas; a API
-  reaproveita observações frescas (< 12 h) e enfileira o resto para o worker.
+  reaproveita observações frescas (< 7 dias; após 10 dias o site avisa que o dado envelheceu) e enfileira o resto para o worker.
 - Coletor em lote (`npm run coletar`) e bookmarklet continuam válidos para coletas manuais.
 - **Extração (set/2026):** URLs sempre forçam BRL; Booking usa o valor rotulado "Preço"
   (a célula também mostra a diária); Airbnb resolve disponibilidade pelo calendário que a

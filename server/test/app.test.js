@@ -22,7 +22,7 @@ async function start({ dailyLimit = 100 } = {}) {
   const queue = createQueue(db, { dailyLimit, now: () => NOW });
   const handler = createApp({
     db, queue, listings, now: () => NOW,
-    config: { apiToken: API, workerToken: WORKER, corsOrigins: ['https://bdsromulo.github.io'], freshHours: 12 }
+    config: { apiToken: API, workerToken: WORKER, corsOrigins: ['https://bdsromulo.github.io'], freshHours: 168 }
   });
   const server = http.createServer(handler);
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -97,7 +97,7 @@ test('POST /api/quotes devolve frescas e enfileira só o que falta (sem candidat
 test('observação antiga ou ambígua não conta como fresca', async (t) => {
   const s = await start();
   t.after(s.close);
-  seedFresh(s.db, { collectedAt: '2026-09-12T20:00:00.000Z' }); // 16 h atrás
+  seedFresh(s.db, { collectedAt: '2026-09-05T20:00:00.000Z' }); // 8 dias atrás
   seedFresh(s.db, { available: null, price: null });
   const body = await (await s.call('/api/quotes', { token: API, method: 'POST', body: q })).json();
   assert.deepEqual(body.fresh, []);
