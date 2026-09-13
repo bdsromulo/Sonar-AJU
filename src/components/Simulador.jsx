@@ -105,6 +105,15 @@ export default function Simulador() {
   }, [orlaMedian, dailyBase]);
 
   const setQ = (patch) => setQuery((q) => ({ ...q, ...patch }));
+  // Ao mudar o check-in, garante check-out pelo menos 3 noites depois (mantém se já for).
+  const setCheckin = (checkin) =>
+    setQuery((q) => {
+      const min = new Date(`${checkin}T12:00`);
+      min.setDate(min.getDate() + 3);
+      const minOut = min.toISOString().slice(0, 10);
+      const checkout = q.checkout && q.checkout >= minOut ? q.checkout : minOut;
+      return { ...q, checkin, checkout };
+    });
   const setF = (patch) => setQuery((q) => ({ ...q, filters: { ...q.filters, ...patch } }));
   const filters = query.filters || {};
 
@@ -170,7 +179,7 @@ export default function Simulador() {
               type="date"
               value={query.checkin}
               min={today}
-              onChange={(e) => setQ({ checkin: e.target.value })}
+              onChange={(e) => e.target.value && setCheckin(e.target.value)}
               className="mt-1 w-full rounded-lg bg-slate-950 border border-slate-800 p-2 text-sm text-slate-100 focus:border-cyan-500/60 focus:outline-none [color-scheme:dark]"
             />
           </label>
