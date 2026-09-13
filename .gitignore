@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Banco local da API e segredos
+server/*.db
+server/*.db-*
+*.env
+!deploy/sonar.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
