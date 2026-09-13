@@ -4,11 +4,13 @@ import {
   SlidersHorizontal, RotateCcw, Minus, Plus
 } from 'lucide-react';
 import MarketMap from './MarketMap';
+import LivePricesButton from './LivePricesButton';
 import {
   buildMarketSnapshot,
   getDefaultQuery,
   getCollectedWindows,
   nightsBetween,
+  useMarketDataVersion,
   fmtBRL,
   fmtBRL0
 } from '../services/marketData';
@@ -87,12 +89,12 @@ export default function Simulador() {
   const [longDisc, setLongDisc] = useState(10); // % máx p/ estadia longa
   const [extraGuestFee, setExtraGuestFee] = useState(40); // R$/noite por hóspede extra
 
-  const windows = useMemo(() => getCollectedWindows(), []);
+  // Assina os dados: re-renderiza quando chegam dados da API (carga inicial ou preços
+  // coletados sob demanda). O cálculo é leve (~40 imóveis), então roda a cada render.
+  useMarketDataVersion();
+  const windows = getCollectedWindows();
   const nights = nightsBetween(query.checkin, query.checkout);
-  const snapshot = useMemo(
-    () => (nights ? buildMarketSnapshot(query) : null),
-    [query, nights]
-  );
+  const snapshot = nights ? buildMarketSnapshot(query) : null;
   const orlaMedian = snapshot?.stats?.orlaMedian ?? null;
 
   // Ancora a diária base na mediana da orla quando ela existir e o usuário ainda não mexeu.
@@ -270,6 +272,10 @@ export default function Simulador() {
             </div>
           )}
         </div>
+
+        <div className="mt-3">
+          <LivePricesButton query={query} nights={nights} />
+        </div>
       </div>
 
       {!snapshot ? (
@@ -419,7 +425,10 @@ export default function Simulador() {
                       <span className="text-sm font-extrabold text-white">
                         {fmtBRL(r.perNight)}<span className="text-[11px] font-normal text-slate-400">/noite</span>
                       </span>
-                      <span className={`text-[10px] flex items-center gap-1 ${r.isExactPrice ? 'text-emerald-400' : 'text-slate-500'}`}>
+                      <span
+                        className={`text-[10px] flex items-center gap-1 ${r.isExactPrice ? 'text-emerald-400' : 'text-slate-500'}`}
+                        title={r.isExactPrice && r.exactCollectedAt ? `coletado em ${new Date(r.exactCollectedAt).toLocaleString('pt-BR')}` : undefined}
+                      >
                         <Clock className="w-3 h-3" />
                         {r.isExactPrice ? 'exato' : r.est ? `~${r.est.daysApart}d` : ''}
                       </span>

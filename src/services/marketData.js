@@ -2,12 +2,51 @@
 // arbitrária (datas exatas, hóspedes, pet) estimando a diária de cada concorrente
 // pela observação coletada mais próxima daquela data. Preço por IMÓVEL (não por
 // pessoa): hóspedes/pet filtram os comparáveis; a diária é da unidade.
-import listings from '../../data/listings.json';
-import observations from '../../data/observations.json';
+//
+// Os dados começam com os JSON embutidos no build e podem ser trocados/acrescidos em
+// tempo real pela API (setMarketData / addObservations); a UI assina via useMarketDataVersion.
+import { useSyncExternalStore } from 'react';
+import seedListings from '../../data/listings.json';
+import seedObservations from '../../data/observations.json';
 import availability from '../../data/availability.json';
+
+let listings = seedListings;
+let observations = seedObservations;
+let version = 0;
+const listeners = new Set();
+
+const changed = () => {
+  version++;
+  _capMap = null;
+  listeners.forEach((fn) => fn());
+};
 
 export const getListings = () => listings;
 export const getObservations = () => observations;
+export const getDataVersion = () => version;
+export const subscribeMarketData = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+export const useMarketDataVersion = () => useSyncExternalStore(subscribeMarketData, getDataVersion);
+
+// Substitui o conjunto de dados (ex.: carregado da API).
+export function setMarketData({ listings: ls, observations: obs }) {
+  if (Array.isArray(ls)) listings = ls;
+  if (Array.isArray(obs)) observations = obs;
+  changed();
+}
+
+// Acrescenta observações novas (ignora ids já conhecidos). Devolve quantas entraram.
+export function addObservations(list) {
+  if (!Array.isArray(list) || !list.length) return 0;
+  const known = new Set(observations.map((o) => o.id));
+  const fresh = list.filter((o) => o && !known.has(o.id));
+  if (!fresh.length) return 0;
+  observations = [...observations, ...fresh];
+  changed();
+  return fresh.length;
+}
 
 // Disponibilidade EXATA (calendário Airbnb) para o intervalo consultado.
 // Retorna { available, minNights, meetsMin, collectedAt } ou null se sem calendário.
@@ -96,6 +135,19 @@ export const estimateRateForDate = (listing, checkin) => {
   };
 };
 
+// Observação EXATA do intervalo: prefere o mesmo nº de hóspedes, depois resultado
+// conclusivo (preço ou indisponível), depois a coleta mais recente.
+const exactObservation = (listingId, query) => {
+  const cands = observations.filter(
+    (o) => o.listingId === listingId && o.query?.checkin === query.checkin && o.query?.checkout === query.checkout
+  );
+  if (!cands.length) return null;
+  const sameGuests = (o) => (o.query?.adults === query.guests ? 1 : 0);
+  const decisive = (o) => (o.available === false || o.price?.total != null ? 1 : 0);
+  const ts = (o) => Date.parse(o.collectedAt) || 0;
+  return cands.slice().sort((a, b) => sameGuests(b) - sameGuests(a) || decisive(b) - decisive(a) || ts(b) - ts(a))[0];
+};
+
 // Foto de mercado para uma consulta arbitrária { checkin, checkout, guests, pet }.
 export const buildMarketSnapshot = (query) => {
   const nights = nightsBetween(query.checkin, query.checkout);
@@ -106,9 +158,7 @@ export const buildMarketSnapshot = (query) => {
     .filter((l) => l.active)
     .map((l) => {
       // Observação EXATA do intervalo consultado (preço real ou indisponível confirmado).
-      const exactObs = observations.find(
-        (o) => o.listingId === l.id && o.query?.checkin === query.checkin && o.query?.checkout === query.checkout
-      );
+      const exactObs = exactObservation(l.id, query);
       const exactUnavail = exactObs?.available === false;
       const est = estimateRateForDate(l, query.checkin);
       const cap = caps.get(l.id);
@@ -143,6 +193,7 @@ export const buildMarketSnapshot = (query) => {
         avail,
         exactUnavail,
         isExactPrice,
+        exactCollectedAt: exactObs?.collectedAt ?? null,
         perNight,
         estTotal: perNight != null && nights ? perNight * nights : null,
         cap,

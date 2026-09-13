@@ -1,4 +1,4 @@
-// Configurações locais (GitHub PAT/repo) usadas pelo Coletor para commitar observações.
+// Configurações locais: GitHub PAT/repo (Coletor manual) e URL/token da API de cotação.
 // Guardadas apenas no LocalStorage do navegador — nunca versionadas.
 const SETTINGS_KEY = 'sonar_caju_settings';
 
@@ -23,5 +23,5 @@ export const saveSettings = (settings) => {
 };
 
 function defaults() {
-  return { repoOwner: 'bdsromulo', repoName: 'Sonar-AJU', branch: 'main', patToken: '' };
+  return { repoOwner: 'bdsromulo', repoName: 'Sonar-AJU', branch: 'main', patToken: '', apiUrl: '', apiToken: '' };
 }
