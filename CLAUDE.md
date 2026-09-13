@@ -83,5 +83,7 @@ Direção vigente:
 - **Coleta sob demanda**: o Simulador pede à API o orçamento das datas escolhidas; a API
   reaproveita observações frescas (< 12 h) e enfileira o resto para o worker.
 - Coletor em lote (`npm run coletar`) e bookmarklet continuam válidos para coletas manuais.
-- **Próximo passo de precisão:** extrair o total do Airbnb pela resposta da API interna de
-  orçamento (hoje ~58% das consultas ao Airbnb voltam sem preço pela leitura de texto).
+- **Extração (set/2026):** URLs sempre forçam BRL; Booking usa o valor rotulado "Preço"
+  (a célula também mostra a diária); Airbnb resolve disponibilidade pelo calendário que a
+  própria página carrega. Interpretação em funções puras testadas (`scripts/coletor/extract.mjs`).
+  Observações antigas do Booking coletadas com o layout novo podem ter a diária no lugar do total.

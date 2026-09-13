@@ -149,6 +149,24 @@ node scripts/coletor/coletar.mjs --platform booking --limit 5 --windows 0 --no-s
   conta de anfitrião é usada, manter o volume baixo (requisito "nunca arriscar a conta").
 - Misto possível: um worker por plataforma.
 
+### Resultado do primeiro teste (13/09/2026)
+
+- **A VPS ficou nos EUA, não em São Paulo** (IP `2.24.101.21` geolocalizado em Boston;
+  Cloudflare atende por Newark/EWR; ping do Brasil ~141 ms). Pendente: decidir se migra.
+- **Nenhum bloqueio** em 10 páginas (5 Booking + 5 Airbnb): HTTP 200, sem captcha.
+  → opção **A** (tudo na VPS) viável.
+- **Moeda:** com IP dos EUA o Booking mostra US$ por padrão. Corrigido forçando
+  `selected_currency=BRL` (Booking) e `currency=BRL` (Airbnb) na URL.
+- **Bug do Booking (também afetava a coleta de casa):** a célula de preço agora começa pela
+  diária ("R$ 292 por diária R$ 1.022 Preço R$ 1.022 3 diárias…") e o extrator pegava o
+  primeiro valor — a diária no lugar do total. Corrigido (total = valor rotulado "Preço");
+  limpeza incluída e "Não incluído: 5 % ISS" passam a ser registrados. O bookmarklet tinha
+  o mesmo bug e também foi corrigido.
+- **Ambiguidade do Airbnb:** a barra mostrava "Essas datas não estão disponíveis", mas o
+  extrator saía antes, na regra "Adicione datas para ver os preços". Corrigido, e a
+  disponibilidade passa a vir também do calendário (`PdpAvailabilityCalendar`) que a página
+  já carrega — sem requisição extra. O detalhamento (`StaysPdpSections`) dá a diária real.
+
 ## 8. Erros e degradação
 
 | Situação | Comportamento |
