@@ -1,0 +1,21 @@
+[Unit]
+Description=Sonar Caju - worker de coleta (Playwright/Chromium)
+After=network-online.target sonar-api.service
+Wants=network-online.target
+
+[Service]
+User=sonar
+Group=sonar
+WorkingDirectory=/opt/sonar
+EnvironmentFile=/etc/sonar/sonar.env
+ExecStart=/usr/bin/node scripts/coletor/worker.mjs
+Restart=always
+RestartSec=30
+# O Chromium não pode tomar a máquina (4 GB compartilhados com a API e outros serviços).
+MemoryMax=1500M
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

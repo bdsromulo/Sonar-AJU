@@ -1,0 +1,21 @@
+[Unit]
+Description=Sonar Caju - API de cotacao sob demanda
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sonar
+Group=sonar
+WorkingDirectory=/opt/sonar
+EnvironmentFile=/etc/sonar/sonar.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/sonar
+
+[Install]
+WantedBy=multi-user.target
