@@ -9,12 +9,21 @@ Aracaju - SE** comparando, para **datas exatas**, o orçamento real dos concorre
 **Airbnb** e do **Booking.com** — em mapa, com KPIs (mediana da orla, meta Arcus 50%) e
 simulação do seu próprio preço.
 
+## Guia do gestor
+
+O tutorial ilustrado de configuração e uso está em
+[`output/pdf/tutorial-sonar-caju.pdf`](output/pdf/tutorial-sonar-caju.pdf). Ele explica tokens,
+consulta, indicadores, coleta, fallbacks e limitações. O PDF pode ser regenerado com
+`scripts/manual/gerar_tutorial.py` usando Python com ReportLab e Pillow.
+
 ## Como funciona
 
 - **Observações de preço:** cada coleta registra o orçamento que a plataforma mostra para
   uma consulta exata (datas, hóspedes, pets). Formato em [`data/DATA_MODEL.md`](data/DATA_MODEL.md).
 - **Simulador:** o gestor escolhe datas e hóspedes; o painel mostra os comparáveis, a
   mediana da orla e a meta Arcus.
+- **Abrir oferta:** cada anúncio exibido pode ser aberto no Airbnb/Booking com as datas,
+  hóspedes, pets e moeda do simulador já preenchidos. O clique não dispara nova coleta.
 - **Coleta sob demanda (em implantação):** uma API numa VPS recebe a consulta e um worker
   Playwright busca os preços exatos daquelas datas. Detalhes em
   [`docs/arquitetura/2026-09-13-backend-coleta-sob-demanda.md`](docs/arquitetura/2026-09-13-backend-coleta-sob-demanda.md).

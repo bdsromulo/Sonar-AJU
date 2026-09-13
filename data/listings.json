@@ -34,6 +34,12 @@
       "kind": "residential",
       "pool": false,
       "stars": null
+    },
+    "media": {
+      "thumbnailUrl": "https://a0.muscache.com/im/pictures/hosting/Hosting-897222574330189303/original/bc1f95ed-e57a-4e9f-9078-bf2a4833ef46.jpeg",
+      "source": "airbnb",
+      "sourceUrl": "https://www.airbnb.com.br/rooms/897222574330189303",
+      "updatedAt": "2026-09-13T20:51:34.335Z"
     }
   },
   {
@@ -996,6 +1002,12 @@
       "kind": "residential",
       "pool": false,
       "stars": null
+    },
+    "media": {
+      "thumbnailUrl": "https://q-xx.bstatic.com/xdata/images/hotel/1200x630/528033726.jpg?k=2e92da3800be3baa8dcd0a7e9da7d6273432ad505acb89206ea620e308a0d76d&o=",
+      "source": "booking",
+      "sourceUrl": "https://www.booking.com/hotel/br/top-3-qt-a-3-qd-da-orla-aracaju.pt-br.html",
+      "updatedAt": "2026-09-13T20:51:44.293Z"
     }
   },
   {

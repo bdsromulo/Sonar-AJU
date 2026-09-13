@@ -17,6 +17,7 @@ observações no formato de [`data/DATA_MODEL.md`](../../data/DATA_MODEL.md).
 | `coletar.mjs` | Coletor **em lote** por janelas de datas, grava em `data/observations.json` |
 | `calendario.mjs` | Calendário de 12 meses do Airbnb → `data/availability.json` |
 | `enriquecer.mjs` | Classificação (hotel/residencial, piscina, estrelas) em `listings.json` |
+| `enriquecer-midias.mjs` | Miniatura pública opcional em `listings.json`, sem tocar nas observações |
 
 ## Instalação (uma vez)
 
@@ -61,3 +62,15 @@ Janelas quinzenais de 3 noites (fim de semana), 4 adultos, cobrindo ~6 meses. Aj
   (`PdpAvailabilityCalendar`) e dos avisos da barra ("Essas datas não estão disponíveis",
   estadia mínima). Só sobra `available: null` quando a página realmente não diz nada.
 - **Bloqueio:** HTTP 403/429 ou captcha → nada é gravado; 3 seguidos interrompem a coleta.
+
+## Miniaturas opcionais
+
+```powershell
+npm run enriquecer-midias -- --dry-run
+npm run enriquecer-midias -- --limit 5
+```
+
+O enriquecedor visita cada anúncio uma vez, em ritmo humano, e registra somente a URL
+declarada pela página em `og:image`. Ele não baixa arquivos e não faz parte da coleta de
+preços. URLs externas podem expirar; para estabilidade, use uma miniatura local somente
+quando houver autorização para republicar a imagem.

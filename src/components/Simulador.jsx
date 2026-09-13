@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import MarketMap from './MarketMap';
 import LivePricesButton from './LivePricesButton';
+import { ListingThumbnail, OfferLink } from './ListingActions';
 import {
   buildMarketSnapshot,
   getDefaultQuery,
@@ -441,33 +442,47 @@ export default function Simulador() {
                   : pos > 0.1 ? 'border-rose-500/30'
                   : 'border-amber-500/30';
                 return (
-                  <button
+                  <article
                     key={r.listing.id}
-                    onClick={() => setFocusCenter([r.listing.location.lat, r.listing.location.lng])}
-                    className={`w-full text-left rounded-xl border ${tone} bg-slate-950/70 p-3 hover:bg-slate-900 transition-all`}
+                    className={`w-full rounded-xl border ${tone} bg-slate-950/70 p-3 hover:bg-slate-900 transition-all`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-200 truncate">{r.listing.name}</span>
-                      <span className="text-[10px] uppercase text-slate-500 flex-shrink-0">{r.listing.platform}</span>
+                    <div className="flex gap-3">
+                      <ListingThumbnail listing={r.listing} />
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setFocusCenter([r.listing.location.lat, r.listing.location.lng])}
+                          className="w-full text-left"
+                          title="Localizar no mapa"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-200 truncate">{r.listing.name}</span>
+                            <span className="text-[10px] uppercase text-slate-500 flex-shrink-0">{r.listing.platform}</span>
+                          </div>
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-sm font-extrabold text-white">
+                              {fmtBRL(r.perNight)}<span className="text-[11px] font-normal text-slate-400">/noite</span>
+                            </span>
+                            <span
+                              className={`text-[10px] flex items-center gap-1 ${
+                                !r.isExactPrice ? 'text-slate-500'
+                                : daysAgo(r.exactCollectedAt) >= STALE_DAYS ? 'text-amber-400' : 'text-emerald-400'
+                              }`}
+                              title={r.isExactPrice && r.exactCollectedAt ? `coletado em ${new Date(r.exactCollectedAt).toLocaleString('pt-BR')}` : undefined}
+                            >
+                              <Clock className="w-3 h-3" />
+                              {r.isExactPrice
+                                ? `exato · há ${daysAgo(r.exactCollectedAt) ?? '?'}d`
+                                : r.est ? `~${r.est.daysApart}d` : ''}
+                            </span>
+                          </div>
+                        </button>
+                        <div className="mt-2 flex justify-end">
+                          <OfferLink listing={r.listing} query={query} />
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between mt-1">
-                      <span className="text-sm font-extrabold text-white">
-                        {fmtBRL(r.perNight)}<span className="text-[11px] font-normal text-slate-400">/noite</span>
-                      </span>
-                      <span
-                        className={`text-[10px] flex items-center gap-1 ${
-                          !r.isExactPrice ? 'text-slate-500'
-                          : daysAgo(r.exactCollectedAt) >= STALE_DAYS ? 'text-amber-400' : 'text-emerald-400'
-                        }`}
-                        title={r.isExactPrice && r.exactCollectedAt ? `coletado em ${new Date(r.exactCollectedAt).toLocaleString('pt-BR')}` : undefined}
-                      >
-                        <Clock className="w-3 h-3" />
-                        {r.isExactPrice
-                          ? `exato · há ${daysAgo(r.exactCollectedAt) ?? '?'}d`
-                          : r.est ? `~${r.est.daysApart}d` : ''}
-                      </span>
-                    </div>
-                  </button>
+                  </article>
                 );
               })}
 
@@ -478,16 +493,19 @@ export default function Simulador() {
                   </div>
                   <div className="space-y-1">
                     {rowsFull.map((r) => (
-                      <button
-                        key={r.listing.id}
-                        onClick={() => setFocusCenter([r.listing.location.lat, r.listing.location.lng])}
-                        className="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 flex items-center justify-between gap-2"
-                      >
-                        <span className="truncate">{r.listing.name}</span>
-                        <span className="text-[10px] uppercase text-slate-600 flex-shrink-0">
-                          {r.exactUnavail ? 'lotado' : 'calendário'}
-                        </span>
-                      </button>
+                      <div key={r.listing.id} className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFocusCenter([r.listing.location.lat, r.listing.location.lng])}
+                          className="min-w-0 flex-1 text-left text-[11px] text-slate-400 hover:text-slate-200 flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate">{r.listing.name}</span>
+                          <span className="text-[10px] uppercase text-slate-600 flex-shrink-0">
+                            {r.exactUnavail ? 'lotado' : 'calendário'}
+                          </span>
+                        </button>
+                        <OfferLink listing={r.listing} query={query} compact />
+                      </div>
                     ))}
                   </div>
                   <div className="mt-2 text-[10px] text-slate-500">

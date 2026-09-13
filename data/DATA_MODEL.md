@@ -50,9 +50,26 @@ dois itens, agrupados pelo mesmo `propertyKey`).
   "active": true,                    // false = anúncio saiu do ar / descartado na triagem
   "addedAt": "2026-07-16",
   "metaUpdatedAt": "2026-07-16",
-  "notes": ""
+  "notes": "",
+  // Opcional. Metadado visual não participa de preço, fila ou disponibilidade.
+  "media": {
+    "thumbnail": "listings/id.webp", // preferível: arquivo autorizado no próprio site
+    "thumbnailUrl": "https://...",   // alternativa instável: URL pública da plataforma
+    "source": "airbnb",
+    "sourceUrl": "https://...",
+    "updatedAt": "2026-09-13T18:00:00Z"
+  }
 }
 ```
+
+### `media` (opcional)
+
+- A interface usa `thumbnail` antes de `thumbnailUrl`, carrega a imagem sob demanda e
+  desaparece com elegância se ela falhar.
+- Mídia é enriquecimento cadastral de baixa frequência. Nunca entra em uma observação de
+  preço e nunca é requisito para cotar um anúncio.
+- URLs externas podem expirar ou bloquear exibição. Arquivos locais só devem ser usados
+  quando houver autorização para republicar a fotografia.
 
 ### `role`
 - `mine` — a hospedagem do gestor.

@@ -2,6 +2,8 @@
 // No navegador roda só `snapshotInPage` (coleta textos crus da página); a interpretação é
 // feita em Node por funções puras, testadas em scripts/coletor/test/extract.test.mjs.
 
+export { buildUrl } from '../../shared/platformUrls.js';
+
 // Executado DENTRO da página via page.evaluate — não pode referenciar nada de fora dela.
 export function snapshotInPage() {
   const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -193,26 +195,6 @@ export function parseSnapshot(snap, query) {
 }
 
 export const isBlocked = ({ httpStatus, captcha }) => httpStatus === 403 || httpStatus === 429 || captcha === true;
-
-// Monta a URL do anúncio para uma consulta (datas/hóspedes), sempre em BRL.
-export function buildUrl(listing, q) {
-  if (listing.platform === 'airbnb') {
-    const p = new URLSearchParams({
-      check_in: q.checkin, check_out: q.checkout,
-      adults: String(q.adults ?? 2), children: String(q.children ?? 0),
-      infants: String(q.infants ?? 0), pets: String(q.pets ?? 0),
-      currency: 'BRL'
-    });
-    return `https://www.airbnb.com.br/rooms/${listing.platformId}?${p}`;
-  }
-  const p = new URLSearchParams({
-    checkin: q.checkin, checkout: q.checkout,
-    group_adults: String(q.adults ?? 2), group_children: String(q.children ?? 0),
-    no_rooms: String(q.rooms ?? 1),
-    selected_currency: 'BRL'
-  });
-  return `https://www.booking.com/hotel/br/${listing.platformId}.pt-br.html?${p}`;
-}
 
 // Gera janelas quinzenais de fim de semana cobrindo ~6 meses a partir de hoje.
 export function generateWindows({ months = 6, stepDays = 14, nights = 3, adults = 4 } = {}) {

@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+/tmp/
 
 # Banco local da API e segredos
 server/*.db

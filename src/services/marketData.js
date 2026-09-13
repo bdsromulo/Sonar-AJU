@@ -9,6 +9,7 @@ import { useSyncExternalStore } from 'react';
 import seedListings from '../../data/listings.json';
 import seedObservations from '../../data/observations.json';
 import availability from '../../data/availability.json';
+import { findExactObservation } from '../../shared/observations.js';
 
 let listings = seedListings;
 let observations = seedObservations;
@@ -137,17 +138,6 @@ export const estimateRateForDate = (listing, checkin) => {
 
 // Observação EXATA do intervalo: prefere o mesmo nº de hóspedes, depois resultado
 // conclusivo (preço ou indisponível), depois a coleta mais recente.
-const exactObservation = (listingId, query) => {
-  const cands = observations.filter(
-    (o) => o.listingId === listingId && o.query?.checkin === query.checkin && o.query?.checkout === query.checkout
-  );
-  if (!cands.length) return null;
-  const sameGuests = (o) => (o.query?.adults === query.guests ? 1 : 0);
-  const decisive = (o) => (o.available === false || o.price?.total != null ? 1 : 0);
-  const ts = (o) => Date.parse(o.collectedAt) || 0;
-  return cands.slice().sort((a, b) => sameGuests(b) - sameGuests(a) || decisive(b) - decisive(a) || ts(b) - ts(a))[0];
-};
-
 // Foto de mercado para uma consulta arbitrária { checkin, checkout, guests, pet }.
 export const buildMarketSnapshot = (query) => {
   const nights = nightsBetween(query.checkin, query.checkout);
@@ -158,7 +148,7 @@ export const buildMarketSnapshot = (query) => {
     .filter((l) => l.active)
     .map((l) => {
       // Observação EXATA do intervalo consultado (preço real ou indisponível confirmado).
-      const exactObs = exactObservation(l.id, query);
+      const exactObs = findExactObservation(observations, l.id, query);
       const exactUnavail = exactObs?.available === false;
       const est = estimateRateForDate(l, query.checkin);
       const cap = caps.get(l.id);
@@ -251,9 +241,13 @@ export const getCollectedWindows = () => {
 
 export const getDefaultQuery = () => {
   const filters = { pool: 'any', kind: 'all', minStars: 0 };
-  const best = getCollectedWindows().slice().sort((a, b) => b.priced - a.priced)[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const best = getCollectedWindows().filter((w) => w.checkin >= today).sort((a, b) => b.priced - a.priced)[0];
   if (best) return { checkin: best.checkin, checkout: best.checkout, guests: 4, pet: false, filters };
-  return { checkin: '2026-08-15', checkout: '2026-08-18', guests: 4, pet: false, filters };
+  const checkout = new Date(`${today}T12:00`);
+  checkout.setDate(checkout.getDate() + 3);
+  return { checkin: today, checkout: checkout.toISOString().slice(0, 10), guests: 4, pet: false, filters };
 };
 
 export const fmtBRL = (v) =>

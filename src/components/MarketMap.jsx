@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { fmtBRL } from '../services/marketData';
+import { OfferLink } from './ListingActions';
 
 const ATALAIA = [-10.9887, -37.0487];
 
@@ -86,6 +87,9 @@ export default function MarketMap({ snapshot, focusCenter }) {
                         : est ? (est.daysApart === 0 ? 'coleta desta data' : `estimado (~${est.daysApart}d da data)`) : ''}
                     </span></>
                   )}
+                  <div style={{ marginTop: 5 }}>
+                    <OfferLink listing={row.listing} query={snapshot.query} compact />
+                  </div>
                 </div>
               </Tooltip>
             </CircleMarker>
