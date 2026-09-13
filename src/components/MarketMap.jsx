@@ -9,6 +9,8 @@ const ATALAIA = [-10.9887, -37.0487];
 function markerStyle(row, orlaMedian) {
   if (row.listing.role === 'mine') return { color: '#22d3ee', fill: '#22d3ee', r: 11, op: 0.85 };
   if (row.listing.role === 'benchmark') return { color: '#a855f7', fill: '#a855f7', r: 10, op: 0.85 };
+  // Lotado nas datas (observação exata ou calendário): pino vazado vermelho.
+  if (row.exactUnavail || row.avail?.available === false) return { color: '#f43f5e', fill: '#0f172a', r: 7, op: 0.9 };
   if (row.perNight == null) return { color: '#475569', fill: '#1e293b', r: 6, op: 0.5 };
   // Fora dos comparáveis (não cabe / não aceita pet): apagado, mesmo tendo preço.
   if (!row.comparable) return { color: '#64748b', fill: '#334155', r: 6, op: 0.5 };
@@ -73,6 +75,8 @@ export default function MarketMap({ snapshot, focusCenter }) {
                         <><br /><span style={{ color: '#10b981' }}>✓ disponível nas datas</span></>
                       )}
                     </>
+                  ) : row.exactUnavail || row.avail?.available === false ? (
+                    <span style={{ color: '#f43f5e' }}>indisponível nas datas</span>
                   ) : (
                     <span style={{ color: '#94a3b8' }}>sem observação de preço</span>
                   )}

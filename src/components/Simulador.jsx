@@ -132,7 +132,10 @@ export default function Simulador() {
   const rowsComparable = (snapshot?.rows ?? [])
     .filter((r) => r.comparable && r.perNight != null)
     .sort((a, b) => a.perNight - b.perNight);
-  const rowsExcluded = (snapshot?.rows ?? []).filter((r) => !r.comparable && r.perNight != null);
+  // Lotados nas datas: observação exata "indisponível" ou calendário do Airbnb bloqueado.
+  const isFull = (r) => r.exactUnavail || r.avail?.available === false;
+  const rowsFull = (snapshot?.rows ?? []).filter(isFull);
+  const rowsExcluded = (snapshot?.rows ?? []).filter((r) => !r.comparable && r.perNight != null && !isFull(r));
 
   const { stats } = snapshot ?? { stats: {} };
   const today = new Date().toISOString().slice(0, 10);
@@ -436,6 +439,31 @@ export default function Simulador() {
                   </button>
                 );
               })}
+
+              {rowsFull.length > 0 && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3">
+                  <div className="text-[11px] font-bold text-rose-300 mb-1">
+                    Sem disponibilidade nestas datas ({rowsFull.length})
+                  </div>
+                  <div className="space-y-1">
+                    {rowsFull.map((r) => (
+                      <button
+                        key={r.listing.id}
+                        onClick={() => setFocusCenter([r.listing.location.lat, r.listing.location.lng])}
+                        className="w-full text-left text-[11px] text-slate-400 hover:text-slate-200 flex items-center justify-between gap-2"
+                      >
+                        <span className="truncate">{r.listing.name}</span>
+                        <span className="text-[10px] uppercase text-slate-600 flex-shrink-0">
+                          {r.exactUnavail ? 'lotado' : 'calendário'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 text-[10px] text-slate-500">
+                    Lotação é sinal de demanda: entra na leitura, mas não na mediana.
+                  </div>
+                </div>
+              )}
 
               {rowsExcluded.length > 0 && (
                 <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
