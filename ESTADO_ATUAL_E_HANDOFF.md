@@ -1,5 +1,10 @@
 # 📡 Sonar Caju — Documento de Status, Contexto e Handoff para IA / Desenvolvedores
 
+> ⚠️ **Documento histórico (fase inicial, jul/2026).** Várias peças descritas aqui (modelo
+> `competitors.json`, temporadas, "1-Click Auto Sync", robô no GitHub Actions) foram
+> descontinuadas. Estado vigente: [`CLAUDE.md`](CLAUDE.md) e
+> [`docs/arquitetura/2026-09-13-backend-coleta-sob-demanda.md`](docs/arquitetura/2026-09-13-backend-coleta-sob-demanda.md).
+
 > **Data de Atualização:** 16 de Julho de 2026  
 > **Localização Oficial do Projeto:** `C:\Users\Rômulo Silva\Desktop\Códigos\sonar_aju`  
 > **Repositório GitHub (Alvo):** `https://github.com/bdsromulo/Sonar-AJU.git`  

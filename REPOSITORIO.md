@@ -1,5 +1,10 @@
 # 🧭 REPOSITORIO.md — Sonar Caju: Portal de Inteligência de Mercado (Aracaju/SE)
 
+> ⚠️ **Documento histórico (fase inicial, jul/2026).** A arquitetura "serverless + GitHub
+> Actions" descrita aqui foi substituída: coleta nunca roda no Actions, e o backend vigente
+> é uma VPS com API + fila + worker. Ver [`CLAUDE.md`](CLAUDE.md) e
+> [`docs/arquitetura/2026-09-13-backend-coleta-sob-demanda.md`](docs/arquitetura/2026-09-13-backend-coleta-sob-demanda.md).
+
 > **Documento Mestre para Desenvolvedores e Inteligências Artificiais (LLMs)**  
 > Este repositório contém a especificação e (futuramente) o código-fonte do **Sonar Caju**, uma plataforma web interativa de inteligência de concorrência e monitoramento de preços de acomodações de temporada (Booking.com e Airbnb) na região litorânea de Aracaju/SE (foco na Orla de Atalaia / praias vizinhas).
 

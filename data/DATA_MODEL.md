@@ -17,6 +17,12 @@ hóspedes, pets. Observações são **append-only**: nunca se sobrescrevem, acum
 |---|---|
 | `data/listings.json` | Registro de imóveis (identidade, localização, características) |
 | `data/observations.json` | Log append-only de observações de preço |
+| `data/availability.json` | Calendário do Airbnb (disponível + estadia mínima por dia) |
+
+Com o backend (VPS) ativo, a fonte de verdade das observações passa a ser o **SQLite do
+servidor**, com a mesma semântica deste documento. `data/observations.json` é a semente
+importada na primeira subida e o formato de exportação/backup em git
+(`GET /api/export/observations`).
 
 ## `listings.json` — registro de imóveis
 
@@ -79,6 +85,9 @@ dois itens, agrupados pelo mesmo `propertyKey`).
     "currency": "BRL"
   },
   "source": "bookmarklet-listing",    // "bookmarklet-listing" | "bookmarklet-search" | "manual"
+                                      // | "local-playwright" (coletor em lote)
+                                      // | "worker-playwright" (worker sob demanda; raw.workerId)
+                                      // | "browser-mcp" (coletas assistidas antigas)
   "collectedAt": "2026-07-16T21:40:00-03:00"
 }
 ```
@@ -101,7 +110,12 @@ Coleta é sempre navegação humana real (bookmarklet no Chrome desktop do Rômu
 | Descoberta ampla | 1–2 janelas | ~1×/mês |
 
 Janelas representativas típicas: próximo fim de semana; semana cheia próxima; feriado mais
-próximo; Réveillon. Sem automação de coleta — o sistema apenas **sugere** o que está vencido.
+próximo; Réveillon.
+
+**Sob demanda (set/2026):** além das rodadas acima, o Simulador pode pedir à API o
+orçamento exato das datas escolhidas. A API reaproveita observações frescas (< 12 h) e
+enfileira o restante para o worker, respeitando ritmo humano e um teto diário de consultas.
+Observações com `available: null` (página ambígua) não contam como frescas.
 
 ## Legado
 
