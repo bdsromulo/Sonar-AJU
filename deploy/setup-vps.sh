@@ -101,10 +101,10 @@ systemctl enable -q sonar-api sonar-worker
 systemctl restart sonar-api sonar-worker
 
 log "Caddy → https://$DOMAIN"
-install -d -o caddy -g caddy /var/log/caddy
 sed "s/__SONAR_DOMAIN__/$DOMAIN/" "$APP_DIR/deploy/Caddyfile" > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
-systemctl reload caddy || systemctl restart caddy
+systemctl enable -q caddy
+systemctl restart caddy
 
 log "SSH só por chave (se houver chave instalada) e firewall"
 if [ -s /root/.ssh/authorized_keys ]; then

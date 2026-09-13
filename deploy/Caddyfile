@@ -1,10 +1,8 @@
 # Modelo usado por deploy/setup-vps.sh: __SONAR_DOMAIN__ é trocado pelo SONAR_DOMAIN do
 # /etc/sonar/sonar.env e o resultado vai para /etc/caddy/Caddyfile. O Caddy emite e renova o
-# certificado HTTPS sozinho.
+# certificado HTTPS sozinho. Logs de acesso vão para o journal (journalctl -u caddy).
 __SONAR_DOMAIN__ {
 	encode gzip
 	reverse_proxy 127.0.0.1:8787
-	log {
-		output file /var/log/caddy/sonar.log
-	}
+	log
 }
