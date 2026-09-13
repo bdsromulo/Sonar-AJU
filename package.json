@@ -8,8 +8,9 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --disable-warning=ExperimentalWarning --test \"server/test/*.test.js\"",
+    "test": "node --disable-warning=ExperimentalWarning --test \"server/test/*.test.js\" \"scripts/coletor/test/*.test.mjs\"",
     "server": "node --disable-warning=ExperimentalWarning server/index.js",
+    "worker": "node scripts/coletor/worker.mjs",
     "coletar": "node scripts/coletor/coletar.mjs"
   },
   "dependencies": {

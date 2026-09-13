@@ -102,7 +102,11 @@
         const occTxt = occEl ? (occEl.getAttribute('data-title') || occEl.innerText) : '';
         const maxG = (occTxt.match(/\d+/) || [null])[0];
         const priceEl = tr.querySelector('.hprt-table-cell-price');
-        const tot = priceEl ? num((priceEl.innerText.match(/R\$\s?[\d.,]+/) || [null])[0]) : null;
+        // Total da estadia = valor rotulado "Preço" (a célula também traz a diária "por diária").
+        const area = priceEl ? priceEl.innerText.replace(/\s+/g, ' ').split(/(?:N[ãa]o )?inclu[ií]do:/i)[0] : '';
+        const labeled = area.match(/Preço\s*R\$\s?([\d.,]+)/i) || area.match(/R\$\s?([\d.,]+)\s*\d+\s*(?:diárias|noites)/i);
+        const loose = [...area.matchAll(/R\$\s?([\d.,]+)(\s*por (?:diária|noite))?/gi)].filter((x) => !x[2]);
+        const tot = labeled ? num(labeled[1]) : loose.length ? num(loose[loose.length - 1][1]) : null;
         if (tot != null) options.push({ room: lastRoom, maxGuests: maxG ? +maxG : null, total: tot });
       }
       const fits = options.filter(o => !query.adults || !o.maxGuests || o.maxGuests >= query.adults);
