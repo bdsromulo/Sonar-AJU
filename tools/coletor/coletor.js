@@ -98,16 +98,29 @@
       for (const tr of table.querySelectorAll('tbody > tr')) {
         const roomEl = tr.querySelector('.hprt-roomtype-icon-link');
         if (roomEl) lastRoom = roomEl.innerText.trim().slice(0, 60);
+        let maxG = null;
         const occEl = tr.querySelector('.hprt-occupancy-occupancy-info');
-        const occTxt = occEl ? (occEl.getAttribute('data-title') || occEl.innerText) : '';
-        const maxG = (occTxt.match(/\d+/) || [null])[0];
+        if (occEl) {
+          const occTxt = occEl.getAttribute('data-title') || occEl.innerText || '';
+          const gm = occTxt.match(/\d+/);
+          if (gm) maxG = +gm[0];
+        }
+        if (maxG == null) {
+          for (const el of tr.querySelectorAll('.c-occupancy-icons [aria-label], .c-occupancy-icons .bui-u-sr-only, .bui-u-sr-only, [aria-label]')) {
+            const txt = (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim();
+            const gm = txt.match(/M[áa]x\.?\s*(?:pessoas|h[óo]spedes|adultos)\s*:?\s*(\d+)/i) || txt.match(/Capacidade\s*:\s*\d+\s*[-–]\s*(\d+)\s*h[óo]spedes?/i);
+            if (gm) { maxG = +gm[1]; break; }
+          }
+        }
         const priceEl = tr.querySelector('.hprt-table-cell-price');
-        // Total da estadia = valor rotulado "Preço" (a célula também traz a diária "por diária").
-        const area = priceEl ? priceEl.innerText.replace(/\s+/g, ' ').split(/(?:N[ãa]o )?inclu[ií]do:/i)[0] : '';
-        const labeled = area.match(/Preço\s*R\$\s?([\d.,]+)/i) || area.match(/R\$\s?([\d.,]+)\s*\d+\s*(?:diárias|noites)/i);
+        const fullPrice = priceEl ? priceEl.innerText.replace(/\s+/g, ' ').trim() : '';
+        const extraTx = (fullPrice.match(/\+\s*R\$\s?([\d.,]+)\s*em impostos e taxas/i) || [])[1];
+        const area = fullPrice.split(/(?:N[ãa]o )?inclu[ií]do:|\+\s*R\$\s?[\d.,]+\s*em impostos/i)[0];
+        const labeled = area.match(/Preço atual\s*R\$\s?([\d.,]+)/i) || area.match(/Preço\s*R\$\s?([\d.,]+)/i) || area.match(/R\$\s?([\d.,]+)\s*\d+\s*(?:diárias|noites)/i);
         const loose = [...area.matchAll(/R\$\s?([\d.,]+)(\s*por (?:diária|noite))?/gi)].filter((x) => !x[2]);
-        const tot = labeled ? num(labeled[1]) : loose.length ? num(loose[loose.length - 1][1]) : null;
-        if (tot != null) options.push({ room: lastRoom, maxGuests: maxG ? +maxG : null, total: tot });
+        const baseTot = labeled ? num(labeled[1]) : loose.length ? num(loose[loose.length - 1][1]) : null;
+        const tot = baseTot != null ? baseTot + (extraTx ? num(extraTx) : 0) : null;
+        if (tot != null) options.push({ room: lastRoom, maxGuests: maxG, total: tot });
       }
       const fits = options.filter(o => !query.adults || !o.maxGuests || o.maxGuests >= query.adults);
       const best = (fits.length ? fits : options).sort((a, b) => a.total - b.total)[0] || null;

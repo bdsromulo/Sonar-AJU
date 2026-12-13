@@ -1,0 +1,62 @@
+appId: com.sonarcaju.desktop
+productName: Sonar Caju
+copyright: Copyright © 2026 Rômulo Silva
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - '!electron/test/**/*'
+  - server/**/*
+  - '!server/test/**/*'
+  - '!server/*.db*'
+  - shared/**/*
+  - scripts/coletor/**/*
+  - '!scripts/coletor/test/**/*'
+  - package.json
+
+extraResources:
+  - from: data/listings.json
+    to: data/listings.json
+  - from: data/observations.json
+    to: data/observations.json
+  - from: data/availability.json
+    to: data/availability.json
+  - from: build/icon.png
+    to: build/icon.png
+  - from: build/tray-icon.png
+    to: build/tray-icon.png
+
+asarUnpack:
+  - node_modules/playwright-core/**/*
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Sonar Caju
+  artifactName: Sonar-Caju-Setup-${version}.${ext}
+
+portable:
+  artifactName: Sonar-Caju-Portable-${version}.${ext}
+
+publish:
+  provider: github
+  owner: bdsromulo
+  repo: Sonar-AJU
+  releaseType: release

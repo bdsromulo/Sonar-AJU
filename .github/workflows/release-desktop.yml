@@ -1,0 +1,54 @@
+name: Release do Aplicativo Desktop (Windows)
+
+# Empacota o Sonar Caju Desktop (instalador NSIS + executável portável) e publica
+# automaticamente no GitHub Releases ao criar uma tag v* (ex.: v1.0.0).
+# Este workflow apenas compila o binário — nunca executa coleta de preços.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint e testes automatizados
+        run: |
+          npm run lint
+          npm test
+
+      - name: Construir bundle desktop
+        run: npm run build:desktop
+
+      - name: Empacotar instalador e executável portável
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            npx electron-builder --win --config electron-builder.yml --publish always
+          } else {
+            npx electron-builder --win --config electron-builder.yml --publish never
+          }
+
+      - name: Anexar artefatos da compilação
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-caju-desktop-win
+          path: |
+            release/*.exe
+            release/*.yml
+          if-no-files-found: error

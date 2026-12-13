@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { fmtBRL } from '../services/marketData';
@@ -6,96 +6,164 @@ import { OfferLink } from './ListingActions';
 
 const ATALAIA = [-10.9887, -37.0487];
 
-// Cor do pino conforme posição do imóvel vs. mediana da orla para a consulta.
+// Cor do marcador conforme papel e posição frente à mediana da orla.
 function markerStyle(row, orlaMedian) {
-  if (row.listing.role === 'mine') return { color: '#22d3ee', fill: '#22d3ee', r: 11, op: 0.85 };
-  if (row.listing.role === 'benchmark') return { color: '#a855f7', fill: '#a855f7', r: 10, op: 0.85 };
-  // Lotado nas datas (observação exata ou calendário): pino vazado vermelho.
-  if (row.exactUnavail || row.avail?.available === false) return { color: '#f43f5e', fill: '#0f172a', r: 7, op: 0.9 };
-  if (row.perNight == null) return { color: '#475569', fill: '#1e293b', r: 6, op: 0.5 };
-  // Fora dos comparáveis (não cabe / não aceita pet): apagado, mesmo tendo preço.
-  if (!row.comparable) return { color: '#64748b', fill: '#334155', r: 6, op: 0.5 };
-  if (orlaMedian == null) return { color: '#64748b', fill: '#334155', r: 7, op: 0.75 };
+  if (row.listing.role === 'mine') {
+    return { color: '#fdfcf9', fill: '#0f6b6e', r: 10, op: 1, weight: 2.5 };
+  }
+  if (row.listing.role === 'benchmark') {
+    return { color: '#fdfcf9', fill: '#5b4b8a', r: 9, op: 0.96, weight: 2 };
+  }
+  if (row.exactUnavail || row.avail?.available === false) {
+    return { color: '#b84038', fill: '#fdfcf9', r: 6.5, op: 0.95, weight: 2 };
+  }
+  if (row.perNight == null || !row.comparable) {
+    return { color: '#78736a', fill: '#c8c3b8', r: 5.5, op: 0.65, weight: 1.5 };
+  }
+  if (orlaMedian == null) {
+    return { color: '#59554d', fill: '#78736a', r: 7, op: 0.85, weight: 1.5 };
+  }
   const diff = (row.perNight - orlaMedian) / orlaMedian;
-  if (diff < -0.1) return { color: '#10b981', fill: '#10b981', r: 8, op: 0.8 };
-  if (diff > 0.1) return { color: '#f43f5e', fill: '#f43f5e', r: 8, op: 0.8 };
-  return { color: '#f59e0b', fill: '#f59e0b', r: 8, op: 0.8 };
+  if (diff < -0.1) return { color: '#fdfcf9', fill: '#1d7a4f', r: 7.5, op: 0.92, weight: 1.5 };
+  if (diff > 0.1) return { color: '#fdfcf9', fill: '#b84038', r: 7.5, op: 0.92, weight: 1.5 };
+  return { color: '#fdfcf9', fill: '#b07619', r: 7.5, op: 0.92, weight: 1.5 };
 }
 
 function Recenter({ center }) {
   const map = useMap();
-  useMemo(() => { if (center) map.setView(center, map.getZoom()); }, [center, map]);
+  useEffect(() => {
+    if (center) map.setView(center, Math.max(map.getZoom(), 15), { animate: true });
+  }, [center, map]);
   return null;
 }
+
+const LEGEND_ITEMS = [
+  { label: 'Sua hospedagem', dot: 'bg-[#0f6b6e] ring-2 ring-[#fdfcf9]' },
+  { label: 'Arcus Hotel', dot: 'bg-[#5b4b8a]' },
+  { label: 'Abaixo da mediana', dot: 'bg-[#1d7a4f]' },
+  { label: 'Na mediana', dot: 'bg-[#b07619]' },
+  { label: 'Acima da mediana', dot: 'bg-[#b84038]' },
+  { label: 'Lotado', dot: 'bg-[#fdfcf9] border-2 border-[#b84038]' }
+];
 
 export default function MarketMap({ snapshot, focusCenter }) {
   const rows = snapshot?.rows ?? [];
   const orlaMedian = snapshot?.stats?.orlaMedian ?? null;
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-slate-800 h-[520px]">
-      <MapContainer center={ATALAIA} zoom={14} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
-        <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; OpenStreetMap &copy; CARTO'
-        />
-        <Recenter center={focusCenter} />
-        {rows.map((row) => {
-          const { lat, lng } = row.listing.location;
-          if (lat == null || lng == null) return null;
-          const s = markerStyle(row, orlaMedian);
-          const est = row.est;
-          return (
-            <CircleMarker
-              key={row.listing.id}
-              center={[lat, lng]}
-              radius={s.r}
-              pathOptions={{ color: s.color, fillColor: s.fill, fillOpacity: s.op, weight: 2 }}
-            >
-              <Tooltip direction="top" offset={[0, -4]} opacity={1}>
-                <div style={{ fontSize: 12, lineHeight: 1.4 }}>
-                  <strong>{row.listing.name.slice(0, 46)}</strong>
-                  <br />
-                  {row.perNight != null ? (
-                    <>
-                      <b>{fmtBRL(row.perNight)}</b>/noite
-                      {row.estTotal != null && <> · total {fmtBRL(row.estTotal)}</>}
-                      {!row.comparable && (
-                        <><br /><span style={{ color: '#f59e0b' }}>
-                          {row.exactUnavail ? 'indisponível nas datas'
-                            : row.fitsAvail === false
-                            ? (row.avail?.available === false ? 'indisponível nas datas' : `mín. ${row.avail?.minNights} noites`)
-                            : row.fitsGuests === false ? `cabe ${row.cap ?? '?'} hóspedes`
-                            : row.fitsPet === false ? 'não aceita pet'
-                            : row.fitsPool === false ? (row.cls?.pool === true ? 'tem piscina' : 'sem piscina')
-                            : row.fitsKind === false ? (row.cls?.kind === 'hotel' ? 'é hotel' : 'é residencial')
-                            : 'fora do filtro'}
-                        </span></>
+    <section className="rounded-[12px] overflow-hidden border border-[#1a1917]/10 bg-[#fdfcf9] shadow-[0_1px_2px_rgba(26,25,23,0.04)]">
+      <div className="h-[460px] w-full relative">
+        <MapContainer
+          center={ATALAIA}
+          zoom={14}
+          scrollWheelZoom={true}
+          style={{ height: '100%', width: '100%' }}
+        >
+          <TileLayer
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution="&copy; OpenStreetMap"
+            className="sonar-map-tiles"
+            maxZoom={19}
+          />
+          <Recenter center={focusCenter} />
+          {rows.map((row) => {
+            const { lat, lng } = row.listing.location;
+            if (lat == null || lng == null) return null;
+            const s = markerStyle(row, orlaMedian);
+            const est = row.est;
+            return (
+              <CircleMarker
+                key={row.listing.id}
+                center={[lat, lng]}
+                radius={s.r}
+                pathOptions={{
+                  color: s.color,
+                  fillColor: s.fill,
+                  fillOpacity: s.op,
+                  weight: s.weight
+                }}
+              >
+                <Tooltip direction="top" offset={[0, -6]} opacity={1} className="sonar-tooltip">
+                  <div className="text-[12px] leading-[1.45] text-[#1a1917] max-w-[240px]">
+                    <div className="font-medium text-[#1a1917] truncate">
+                      {row.listing.name.slice(0, 46)}
+                    </div>
+                    <div className="mt-1">
+                      {row.perNight != null ? (
+                        <div className="font-mono-num">
+                          <span className="font-medium text-[#1a1917]">{fmtBRL(row.perNight)}</span>
+                          <span className="text-[#78736a]">/noite</span>
+                          {row.estTotal != null && (
+                            <span className="text-[#59554d]"> · total {fmtBRL(row.estTotal)}</span>
+                          )}
+                        </div>
+                      ) : row.exactUnavail || row.avail?.available === false ? (
+                        <div className="text-[#b84038] font-medium">Sem disponibilidade nas datas</div>
+                      ) : (
+                        <div className="text-[#78736a]">Sem observação de preço</div>
                       )}
-                      {row.comparable && row.avail?.available === true && (
-                        <><br /><span style={{ color: '#10b981' }}>✓ disponível nas datas</span></>
-                      )}
-                    </>
-                  ) : row.exactUnavail || row.avail?.available === false ? (
-                    <span style={{ color: '#f43f5e' }}>indisponível nas datas</span>
-                  ) : (
-                    <span style={{ color: '#94a3b8' }}>sem observação de preço</span>
-                  )}
-                  {row.perNight != null && (
-                    <><br /><span style={{ color: row.isExactPrice ? '#10b981' : '#94a3b8' }}>
-                      {row.isExactPrice ? 'preço exato destas datas'
-                        : est ? (est.daysApart === 0 ? 'coleta desta data' : `estimado (~${est.daysApart}d da data)`) : ''}
-                    </span></>
-                  )}
-                  <div style={{ marginTop: 5 }}>
-                    <OfferLink listing={row.listing} query={snapshot.query} compact />
+                    </div>
+
+                    {row.perNight != null && !row.comparable && (
+                      <div className="mt-1 text-[#9a5f14]">
+                        {row.exactUnavail
+                          ? 'Indisponível nas datas'
+                          : row.fitsAvail === false
+                            ? row.avail?.available === false
+                              ? 'Indisponível nas datas'
+                              : `Estadia mín. de ${row.avail?.minNights} noites`
+                            : row.fitsGuests === false
+                              ? `Capacidade para ${row.cap ?? '?'} hóspedes`
+                              : row.fitsPet === false
+                                ? 'Não aceita pet'
+                                : row.fitsPool === false
+                                  ? row.cls?.pool === true
+                                    ? 'Tem piscina'
+                                    : 'Sem piscina'
+                                  : row.fitsKind === false
+                                    ? row.cls?.kind === 'hotel'
+                                      ? 'Hotel'
+                                      : 'Residencial'
+                                    : 'Fora do filtro'}
+                      </div>
+                    )}
+
+                    {row.perNight != null && (
+                      <div className="mt-1 text-[11px] text-[#78736a]">
+                        {row.isExactPrice
+                          ? 'Preço exato destas datas'
+                          : est
+                            ? est.daysApart === 0
+                              ? 'Coleta desta data'
+                              : `Estimado (referência a ${est.daysApart}d)`
+                            : ''}
+                      </div>
+                    )}
+
+                    <div className="mt-1.5">
+                      <OfferLink listing={row.listing} query={snapshot.query} compact />
+                    </div>
                   </div>
-                </div>
-              </Tooltip>
-            </CircleMarker>
-          );
-        })}
-      </MapContainer>
-    </div>
+                </Tooltip>
+              </CircleMarker>
+            );
+          })}
+        </MapContainer>
+      </div>
+
+      <div className="px-4 py-2.5 border-t border-[#1a1917]/8 bg-[#fdfcf9] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          {LEGEND_ITEMS.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5 text-[12px] text-[#59554d]">
+              <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${item.dot}`} />
+              <span>{item.label}</span>
+            </span>
+          ))}
+        </div>
+        <span className="text-[12px] font-mono-num text-[#78736a]">
+          Orla de Atalaia · {rows.length} imóveis
+        </span>
+      </div>
+    </section>
   );
 }

@@ -13,19 +13,22 @@ function reservationUrlFor(listing, query) {
 export function OfferLink({ listing, query, compact = false }) {
   const href = reservationUrlFor(listing, query);
   if (!href) return null;
+  const platformName = listing.platform === 'airbnb' ? 'Airbnb' : 'Booking';
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       onClick={(event) => event.stopPropagation()}
-      className={compact
-        ? 'inline-flex items-center gap-1 text-[10px] font-bold text-cyan-400 hover:text-cyan-200'
-        : 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/20'}
-      title={`Abrir ${listing.platform === 'airbnb' ? 'Airbnb' : 'Booking'} com estas datas e hóspedes`}
+      className={
+        compact
+          ? 'inline-flex items-center gap-1 text-[12px] font-medium text-[#0f6b6e] hover:text-[#0b5659] transition-colors duration-150'
+          : 'inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-[6px] border border-[#1a1917]/12 bg-[#fdfcf9] text-[12px] font-medium text-[#1a1917] hover:bg-[#eeebe3] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f6b6e]'
+      }
+      title={`Abrir ${platformName} com estas datas e hóspedes`}
     >
-      <ExternalLink className="w-3 h-3" />
-      {compact ? 'oferta' : 'Ver oferta'}
+      <ExternalLink className="w-3.5 h-3.5 text-[#59554d]" strokeWidth={1.5} />
+      <span>{compact ? 'Oferta' : 'Ver oferta'}</span>
     </a>
   );
 }
@@ -43,7 +46,7 @@ export function ListingThumbnail({ listing }) {
   const src = imageSource(listing);
   if (!src || failed) return null;
   return (
-    <div className="relative h-20 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-slate-900">
+    <div className="relative h-16 w-20 flex-shrink-0 overflow-hidden rounded-[6px] bg-[#eeebe3] border border-[#1a1917]/8">
       <img
         src={src}
         alt={`Foto de ${listing.name}`}
@@ -53,7 +56,10 @@ export function ListingThumbnail({ listing }) {
         onError={() => setFailed(true)}
         className="h-full w-full object-cover"
       />
-      <span className="sr-only"><ImageOff />A imagem pode deixar de estar disponível na plataforma.</span>
+      <span className="sr-only">
+        <ImageOff />
+        A imagem pode deixar de estar disponível na plataforma
+      </span>
     </div>
   );
 }

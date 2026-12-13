@@ -24,12 +24,36 @@ export function snapshotInPage() {
     for (const tr of table.querySelectorAll('tbody > tr')) {
       const roomEl = tr.querySelector('.hprt-roomtype-icon-link');
       if (roomEl) lastRoom = clean(roomEl.innerText).slice(0, 60);
+      let maxGuests = null;
       const occEl = tr.querySelector('.hprt-occupancy-occupancy-info');
-      const occ = occEl ? occEl.getAttribute('data-title') || occEl.innerText : '';
-      const maxGuests = (occ.match(/\d+/) || [null])[0];
+      if (occEl) {
+        const occ = occEl.getAttribute('data-title') || occEl.innerText || '';
+        const m = occ.match(/\d+/);
+        if (m) maxGuests = +m[0];
+      }
+      if (maxGuests == null) {
+        const srEls = tr.querySelectorAll(
+          '.c-occupancy-icons [aria-label], .c-occupancy-icons .bui-u-sr-only, .bui-u-sr-only, .sr-only, [aria-label]'
+        );
+        for (const el of srEls) {
+          const txt = clean(el.getAttribute('aria-label') || el.innerText);
+          const m =
+            txt.match(/M[áa]x\.?\s*(?:pessoas|h[óo]spedes|adultos|guests?)\s*:?\s*(\d+)/i) ||
+            txt.match(/Capacidade\s*:\s*\d+\s*[-–]\s*(\d+)\s*h[óo]spedes?/i) ||
+            txt.match(/Max\.?\s*(?:persons|guests)\s*:?\s*(\d+)/i);
+          if (m) {
+            maxGuests = +m[1];
+            break;
+          }
+        }
+      }
+      if (maxGuests == null) {
+        const adultIcons = tr.querySelectorAll('.c-occupancy-icons__adults svg').length;
+        if (adultIcons > 0) maxGuests = adultIcons;
+      }
       rows.push({
         room: lastRoom,
-        maxGuests: maxGuests ? +maxGuests : null,
+        maxGuests,
         priceText: clean(tr.querySelector('.hprt-table-cell-price')?.innerText)
       });
     }
@@ -55,34 +79,47 @@ const detectCurrency = (s) =>
 
 // Célula de preço de uma opção de quarto do Booking. Formatos vistos:
 //   "R$ 292 por diária R$ 1.022 Preço R$ 1.022 3 diárias Incluído: R$ 145 Taxa de limpeza por estadia Não incluído: 5 % ISS"
-//   "R$ 1.350 Impostos e taxas incluídos"
+//   "R$ 1.720 R$ 1.376 Preço original R$ 1.720 Preço atual R$ 1.376 Impostos e taxas incluídos"
+//   "R$ 1.199 Preço R$ 1.199 +R$ 145 em impostos e taxas"
 export function parseBookingPriceText(text) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();
-  const notIncluded = (t.match(/N[ãa]o inclu[ií]do:\s*(.+)$/i) || [])[1]?.trim() || null;
+  const extraTaxesMatch = t.match(/\+\s*R\$\s?([\d.,]+)\s*em impostos e taxas/i);
+  const extraTaxes = extraTaxesMatch ? num(extraTaxesMatch[1]) : null;
+  const notIncluded =
+    (t.match(/N[ãa]o inclu[ií]do:\s*(.+)$/i) || [])[1]?.trim() ||
+    (extraTaxesMatch ? extraTaxesMatch[0].trim() : null);
   const taxesIncluded = /Impostos e taxas inclu[ií]dos/i.test(t)
     ? true
-    : notIncluded && /ISS|imposto|taxa/i.test(notIncluded) ? false : null;
+    : extraTaxes != null || (notIncluded && /ISS|imposto|taxa/i.test(notIncluded))
+      ? false
+      : null;
   const cleaning = t.match(/Inclu[ií]do:\s*R\$\s?([\d.,]+)\s*Taxa de limpeza/i);
-  // Região do preço: tudo antes dos blocos "Incluído:"/"Não incluído:".
-  const area = t.split(/(?:N[ãa]o )?inclu[ií]do:/i)[0];
+  // Região do preço: tudo antes dos blocos "Incluído:" / "Não incluído:" / "+R$ X em impostos e taxas".
+  const area = t.split(/(?:N[ãa]o )?inclu[ií]do:|\+\s*R\$\s?[\d.,]+\s*em impostos/i)[0];
   const currency = detectCurrency(area);
   const base = { currency, total: null, perNight: null, cleaningIncluded: null, taxesIncluded, notIncluded };
   if (currency !== 'BRL') return base;
 
   const perNight = area.match(/R\$\s?([\d.,]+)\s*por (?:diária|noite)/i);
-  const labeled = area.match(/Preço\s*R\$\s?([\d.,]+)/i) || area.match(/R\$\s?([\d.,]+)\s*\d+\s*(?:diárias|noites)/i);
-  let total = labeled ? num(labeled[1]) : null;
-  if (total == null) {
+  const labeled =
+    area.match(/Preço atual\s*R\$\s?([\d.,]+)/i) ||
+    area.match(/Preço\s*R\$\s?([\d.,]+)/i) ||
+    area.match(/R\$\s?([\d.,]+)\s*\d+\s*(?:diárias|noites)/i);
+  let baseTotal = labeled ? num(labeled[1]) : null;
+  if (baseTotal == null) {
     // Sem rótulo: último valor que não seja "por diária" (com desconto, o cobrado vem por último).
     const vals = [...area.matchAll(/R\$\s?([\d.,]+)(\s*por (?:diária|noite))?/gi)].filter((m) => !m[2]).map((m) => num(m[1]));
-    total = vals.length ? vals[vals.length - 1] : null;
+    baseTotal = vals.length ? vals[vals.length - 1] : null;
   }
-  return {
+  const total = baseTotal != null ? baseTotal + (extraTaxes || 0) : null;
+  const out = {
     ...base,
     total,
     perNight: perNight ? num(perNight[1]) : null,
     cleaningIncluded: cleaning ? num(cleaning[1]) : null
   };
+  if (extraTaxes != null) out.extraTaxes = extraTaxes;
+  return out;
 }
 
 // Disponibilidade exata da consulta a partir da resposta PdpAvailabilityCalendar do Airbnb.
@@ -140,7 +177,7 @@ function parseBooking(snap, query) {
         nightly: best.perNight,
         cleaning: best.cleaningIncluded,
         service: null,
-        taxes: best.taxesIncluded ? 0 : null,
+        taxes: best.extraTaxes != null ? best.extraTaxes : best.taxesIncluded ? 0 : null,
         currency: 'BRL'
       },
       raw: {

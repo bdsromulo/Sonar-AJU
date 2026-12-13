@@ -27,6 +27,33 @@ test('Booking: célula com total direto e impostos incluídos', () => {
   assert.equal(r.taxesIncluded, true);
 });
 
+test('Booking (layout 2026): desconto com "Preço atual" + "+R$ 145 em impostos e taxas" soma ao total', () => {
+  const r1 = parseBookingPriceText('R$ 1.199 Preço R$ 1.199 +R$ 145 em impostos e taxas');
+  assert.equal(r1.total, 1344);
+  assert.equal(r1.extraTaxes, 145);
+  assert.equal(r1.taxesIncluded, false);
+
+  const r2 = parseBookingPriceText('R$ 1.199 R$ 1.107 Preço original R$ 1.199 Preço atual R$ 1.107 +R$ 145 em impostos e taxas 8% off');
+  assert.equal(r2.total, 1252);
+  assert.equal(r2.extraTaxes, 145);
+
+  const r3 = parseBookingPriceText('R$ 1.720 R$ 1.376 Preço original R$ 1.720 Preço atual R$ 1.376 Impostos e taxas incluídos 20% off');
+  assert.equal(r3.total, 1376);
+  assert.equal(r3.taxesIncluded, true);
+});
+
+test('parseSnapshot Booking: registra extraTaxes em price.taxes e ignora tarifas de menos hóspedes', () => {
+  const snap = bookingSnap([
+    { room: 'Apartamento 3 Quartos', maxGuests: 4, priceText: 'R$ 1.199 Preço R$ 1.199 +R$ 145 em impostos e taxas' },
+    { room: 'Apartamento 3 Quartos', maxGuests: 2, priceText: 'R$ 1.019 Preço R$ 1.019 +R$ 145 em impostos e taxas' },
+    { room: 'Apartamento 3 Quartos', maxGuests: 1, priceText: 'R$ 959 Preço R$ 959 +R$ 145 em impostos e taxas' }
+  ]);
+  const r = parseSnapshot(snap, q);
+  assert.equal(r.available, true);
+  assert.equal(r.price.total, 1344);
+  assert.equal(r.price.taxes, 145);
+});
+
 test('Booking: centavos e milhar no formato brasileiro', () => {
   assert.equal(parseBookingPriceText('R$ 1.022,50 Preço R$ 1.022,50 2 diárias').total, 1022.5);
 });
