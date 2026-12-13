@@ -35,14 +35,19 @@ jobs:
         run: npm run build:desktop
 
       - name: Empacotar instalador e executável portável
+        run: npx electron-builder --win --config electron-builder.yml --publish never
+
+      - name: Publicar release no GitHub
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ("${{ github.ref_type }}" -eq "tag") {
-            npx electron-builder --win --config electron-builder.yml --publish always
-          } else {
-            npx electron-builder --win --config electron-builder.yml --publish never
-          }
+          $tag = "${{ github.ref_name }}"
+          $files = Get-ChildItem -Path release -File | Where-Object {
+            $_.Name -match '\.exe$' -and $_.Name -notmatch '__uninstaller'
+          } | Select-Object -ExpandProperty FullName
+          if (Test-Path release\latest.yml) { $files += (Resolve-Path release\latest.yml).Path }
+          gh release create $tag @files --title "Sonar Caju $tag" --generate-notes
 
       - name: Anexar artefatos da compilação
         uses: actions/upload-artifact@v4
